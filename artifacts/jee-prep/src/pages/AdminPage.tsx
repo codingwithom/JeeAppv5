@@ -12,7 +12,7 @@ import {
   Flame, Clock, Tag, Upload, Download, Plus, X, Pencil, Trash2,
   Trophy, BookOpen, Star, Zap, Target, LayoutDashboard,
   Shield, Database, Archive, RefreshCw, ChevronDown, ChevronRight as ChevRight,
-  AlarmClock, Layers, Globe, Radio, LogOut, FileVideo, UserPlus, Users, Check,
+  AlarmClock, Layers, Globe, Radio, LogOut, FileVideo, Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -142,24 +142,12 @@ export default function AdminPage() {
   const [pendingRestore, setPendingRestore] = useState<Record<string, any> | null>(null);
   const [restoreCategories, setRestoreCategories] = useState<string[]>([]);
 
-  // Create account
-  const [accounts, setAccounts] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem("jee_accounts") || "[]"); } catch { return []; }
-  });
-  const [newAccountName, setNewAccountName] = useState("");
-
+  // Live refresh key — polls localStorage every 3s so graphs stay reactive
+  const [refreshKey, setRefreshKey] = useState(0);
   useEffect(() => {
-    localStorage.setItem("jee_accounts", JSON.stringify(accounts));
-  }, [accounts]);
-
-  const addAccount = () => {
-    const name = newAccountName.trim();
-    if (!name || accounts.includes(name)) return;
-    setAccounts(prev => [...prev, name]);
-    setNewAccountName("");
-  };
-
-  const removeAccount = (name: string) => setAccounts(prev => prev.filter(a => a !== name));
+    const id = setInterval(() => setRefreshKey(k => k + 1), 3000);
+    return () => clearInterval(id);
+  }, []);
 
   // Persist timeline
   useEffect(() => {
@@ -233,7 +221,7 @@ export default function AdminPage() {
                   todayStr: `${String(todayHr).padStart(2,"0")}:${String(todayMin).padStart(2,"0")}:${String(todaySec).padStart(2,"0")}` },
       dailyRec,
     };
-  }, [todaySession, streakData]);
+  }, [todaySession, streakData, refreshKey]);
 
   // ── Chart data ───────────────────────────────────────────────────────────
   const todoChartData = [
@@ -257,6 +245,34 @@ export default function AdminPage() {
     { name: "Local",  value: stats.music.local, fill: "#10B981" },
     { name: "URL",    value: stats.music.url,   fill: "#06B6D4" },
   ].filter(d => d.value > 0);
+
+  // Spike graph data — 30 days of todo completions + calendar events
+  const spikeData = useMemo(() => {
+    const parse = <T,>(key: string, fallback: T): T => {
+      try { return JSON.parse(localStorage.getItem(key) || "") ?? fallback; }
+      catch { return fallback; }
+    };
+    const dailyRec = parse<Record<string, { completed: number; total: number }>>("jee_daily_records", {});
+    const events = parse<any[]>("jee_cal_events", []);
+    const byDay: Record<string, number> = {};
+    events.forEach((ev: any) => {
+      if (ev.start) {
+        const d = new Date(ev.start).toISOString().slice(0, 10);
+        byDay[d] = (byDay[d] || 0) + 1;
+      }
+    });
+    return Array.from({ length: 30 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - (29 - i));
+      const key = d.toISOString().slice(0, 10);
+      return {
+        date: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        completed: dailyRec[key]?.completed || 0,
+        total: dailyRec[key]?.total || 0,
+        events: byDay[key] || 0,
+      };
+    });
+  }, [refreshKey]);
 
   // Activity bar — last 14 streak record dates
   const activityData = useMemo(() => {
@@ -657,6 +673,51 @@ export default function AdminPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
+
+          {/* Todo Completions Spike — 30 days */}
+          <div className="mt-4 bg-card border border-border rounded-2xl p-4">
+            <p className="text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wide">Todo Completions — 30 Days</p>
+            <p className="text-[10px] text-muted-foreground/60 mb-3">Updates every 3 seconds · green = completed, blue = total</p>
+            <ResponsiveContainer width="100%" height={130}>
+              <AreaChart data={spikeData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="grad-todo-total" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="grad-todo-done" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#22C55E" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#22C55E" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="date" tick={{ fontSize: 8, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} interval={6} />
+                <YAxis tick={{ fontSize: 8, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip content={<ChartTooltip />} />
+                <Area type="monotone" dataKey="total"     name="Total Todos" stroke="#3B82F6" strokeWidth={1.5} fill="url(#grad-todo-total)" dot={false} />
+                <Area type="monotone" dataKey="completed" name="Completed"   stroke="#22C55E" strokeWidth={2}   fill="url(#grad-todo-done)"  dot={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Calendar Events Spike — 30 days */}
+          <div className="mt-4 bg-card border border-border rounded-2xl p-4">
+            <p className="text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wide">Calendar Events by Scheduled Date — 30 Days</p>
+            <p className="text-[10px] text-muted-foreground/60 mb-3">Shows how many events are scheduled on each day · live reactive</p>
+            <ResponsiveContainer width="100%" height={130}>
+              <AreaChart data={spikeData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="grad-cal-ev" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="date" tick={{ fontSize: 8, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} interval={6} />
+                <YAxis tick={{ fontSize: 8, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip content={<ChartTooltip />} />
+                <Area type="monotone" dataKey="events" name="Events Scheduled" stroke="#8B5CF6" strokeWidth={2} fill="url(#grad-cal-ev)" dot={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </Section>
 
         {/* ── Timeline ── */}
@@ -796,47 +857,6 @@ export default function AdminPage() {
                 <Upload className="h-4 w-4" />Import Backup ZIP
               </Button>
             </div>
-          </div>
-        </Section>
-
-        {/* ── Registered Accounts ── */}
-        <Section title="Registered Accounts" icon={Users} delay={0.55}>
-          <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
-            <div className="flex gap-2">
-              <input
-                value={newAccountName}
-                onChange={e => setNewAccountName(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && addAccount()}
-                placeholder="Enter username to register…"
-                className="flex-1 text-xs px-3 py-2 rounded-lg bg-muted border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-              <Button size="sm" className="gap-1.5 text-xs" onClick={addAccount} disabled={!newAccountName.trim()}>
-                <UserPlus className="h-3.5 w-3.5" />Add
-              </Button>
-            </div>
-            {accounts.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-3">No registered accounts yet. Any username can log in.</p>
-            ) : (
-              <div className="space-y-2">
-                {accounts.map(acc => (
-                  <div key={acc} className="flex items-center justify-between px-3 py-2 bg-muted/50 rounded-lg border border-border/50">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
-                        <span className="text-[10px] font-bold text-primary">{acc[0]?.toUpperCase()}</span>
-                      </div>
-                      <span className="text-xs font-medium text-foreground">{acc}</span>
-                      {acc === user && (
-                        <span className="text-[9px] px-1.5 py-0.5 bg-primary/20 text-primary rounded-full font-medium">you</span>
-                      )}
-                    </div>
-                    <button onClick={() => removeAccount(acc)} className="p-1 text-muted-foreground hover:text-destructive transition-colors">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <p className="text-[11px] text-muted-foreground/70">Registered accounts are pre-authorized usernames stored locally.</p>
           </div>
         </Section>
 

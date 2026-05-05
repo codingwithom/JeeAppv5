@@ -487,7 +487,7 @@ function AddSongModal({
                   </Button>
                   <Button
                     variant="outline"
-                    className="w-full border-white/20 text-white hover:bg-white/10 rounded-full text-sm"
+                    className="w-full border-border text-foreground hover:bg-muted/60 rounded-full text-sm"
                     onClick={handleAddAllToCurrent}
                     disabled={importing}
                   >
@@ -530,17 +530,13 @@ export default function MusicPage() {
   const [editName, setEditName] = useState("");
   const [filterTab, setFilterTab] = useState<"all" | "playlists">("all");
 
-  const isDark = theme === "dark";
-  const bgClass = isDark ? "bg-black" : "bg-gray-50";
-  const sidebarBg = isDark ? "bg-[#121212]" : "bg-white";
-  const cardBg = isDark ? "bg-[#282828]" : "bg-gray-100";
-  const textClass = isDark ? "text-white" : "text-black";
-  const mutedTextClass = isDark ? "text-[#b3b3b3]" : "text-gray-600";
+  void theme; // consumed via CSS vars
+  const bgClass = "bg-background";
+  const sidebarBg = "bg-sidebar";
+  const textClass = "text-foreground";
+  const mutedTextClass = "text-muted-foreground";
   const accentColor = "#1DB954";
   const accentHover = "#1ed760";
-
-  // suppress unused warning — cardBg is kept for potential future use
-  void cardBg;
 
   const sel = playlists.find(p => p.id === selId) || playlists[0];
   const [g0, g1] = sel ? getGrad(sel.name) : getGrad("default");
@@ -582,20 +578,20 @@ export default function MusicPage() {
 
       {/* ── Your Library sidebar ── */}
       <div className="w-72 flex-shrink-0 flex flex-col p-2 gap-2 overflow-hidden">
-        <div className={`${sidebarBg} rounded-lg flex-1 flex flex-col overflow-hidden border ${isDark ? "border-white/10" : "border-gray-200"}`}>
+        <div className={`${sidebarBg} rounded-lg flex-1 flex flex-col overflow-hidden border border-border`}>
           <div className="p-4 flex-shrink-0">
             <div className="flex items-center justify-between mb-4">
-              <button className={`flex items-center gap-2 ${mutedTextClass} ${isDark ? "hover:text-white" : "hover:text-black"} transition-colors font-bold text-sm`}>
+              <button className={`flex items-center gap-2 ${mutedTextClass} hover:text-foreground transition-colors font-bold text-sm`}>
                 <Library className="h-5 w-5" />Your Library
               </button>
               <div className="flex gap-0.5">
                 <button
                   onClick={() => setShowNew(v => !v)}
-                  className={`h-8 w-8 flex items-center justify-center rounded-full ${isDark ? "hover:bg-white/10" : "hover:bg-black/10"} ${mutedTextClass} ${isDark ? "hover:text-white" : "hover:text-black"} transition-colors`}
+                  className={`h-8 w-8 flex items-center justify-center rounded-full hover:bg-muted/60 ${mutedTextClass} hover:text-foreground transition-colors`}
                 >
                   <Plus className="h-4 w-4" />
                 </button>
-                <button className={`h-8 w-8 flex items-center justify-center rounded-full ${isDark ? "hover:bg-white/10" : "hover:bg-black/10"} ${mutedTextClass} ${isDark ? "hover:text-white" : "hover:text-black"} transition-colors`}>
+                <button className={`h-8 w-8 flex items-center justify-center rounded-full hover:bg-muted/60 ${mutedTextClass} hover:text-foreground transition-colors`}>
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
@@ -606,9 +602,9 @@ export default function MusicPage() {
                   key={f}
                   onClick={() => setFilterTab(f)}
                   className={`px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize
-                    ${filterTab === f 
-                      ? isDark ? "bg-white text-black" : "bg-black text-white"
-                      : isDark ? "bg-[#2a2a2a] text-white hover:bg-[#3a3a3a]" : "bg-gray-200 text-black hover:bg-gray-300"}`}
+                    ${filterTab === f
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-foreground hover:bg-muted/70"}`}
                 >
                   {f === "all" ? "All" : "Playlists"}
                 </button>
@@ -624,7 +620,7 @@ export default function MusicPage() {
                     value={newName}
                     onChange={e => setNewName(e.target.value)}
                     placeholder="Playlist name"
-                    className={`${isDark ? "bg-[#2a2a2a] text-white placeholder:text-white/30" : "bg-gray-200 text-black placeholder:text-black/30"} border-0 h-8 text-sm focus-visible:ring-[#1DB954]`}
+                    className="bg-muted text-foreground placeholder:text-muted-foreground/50 border-0 h-8 text-sm focus-visible:ring-[#1DB954]"
                     onKeyDown={e => e.key === "Enter" && createPlaylist()}
                     autoFocus
                   />
@@ -645,13 +641,11 @@ export default function MusicPage() {
                 <div
                   key={p.id}
                   className={`group flex items-center gap-3 px-2 py-2 rounded-md cursor-pointer transition-colors
-                    ${isActive 
-                      ? isDark ? "bg-[#2a2a2a]" : "bg-gray-200"
-                      : isDark ? "hover:bg-[#1a1a1a]" : "hover:bg-gray-100"}`}
+                    ${isActive ? "bg-muted" : "hover:bg-muted/50"}`}
                   onClick={() => setSelId(p.id)}
                 >
                   <div className={`w-10 h-10 rounded flex-shrink-0 flex items-center justify-center bg-gradient-to-br ${pg0} ${pg1}`}>
-                    <Music className={`h-4 w-4 ${isDark ? "text-white/60" : "text-black/60"}`} />
+                    <Music className="h-4 w-4 text-white/60" />
                   </div>
                   <div className="flex-1 min-w-0">
                     {editId === p.id ? (
@@ -665,9 +659,9 @@ export default function MusicPage() {
                         onClick={e => e.stopPropagation()}
                       />
                     ) : (
-                      <p className={`text-sm font-medium truncate ${isActive ? "text-white" : "text-[#b3b3b3] group-hover:text-white"}`}>{p.name}</p>
+                      <p className={`text-sm font-medium truncate ${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}>{p.name}</p>
                     )}
-                    <p className="text-xs text-[#6a6a6a]">Playlist · {p.songs.length} songs</p>
+                    <p className="text-xs text-muted-foreground/60">Playlist · {p.songs.length} songs</p>
                   </div>
                   {isPlayingThis && (
                     <div className="flex items-end gap-0.5 h-4 flex-shrink-0">
@@ -678,14 +672,14 @@ export default function MusicPage() {
                   )}
                   <div className="hidden group-hover:flex items-center gap-0.5 flex-shrink-0">
                     <button
-                      className="p-1 text-[#6a6a6a] hover:text-white"
+                      className="p-1 text-muted-foreground hover:text-foreground transition-colors"
                       onClick={e => { e.stopPropagation(); setEditId(p.id); setEditName(p.name); }}
                     >
                       <Pencil className="h-3 w-3" />
                     </button>
                     {p.id !== "default" && (
                       <button
-                        className="p-1 text-[#6a6a6a] hover:text-red-400"
+                        className="p-1 text-muted-foreground hover:text-red-400 transition-colors"
                         onClick={e => { e.stopPropagation(); deletePlaylist(p.id); }}
                       >
                         <Trash2 className="h-3 w-3" />
@@ -700,9 +694,9 @@ export default function MusicPage() {
       </div>
 
       {/* ── Main content ── */}
-      <div className="flex-1 flex flex-col overflow-hidden rounded-lg bg-[#121212] m-2 ml-0">
+      <div className="flex-1 flex flex-col overflow-hidden rounded-lg bg-card m-2 ml-0">
         {/* Gradient header */}
-        <div className={`bg-gradient-to-b ${g0} ${g1} via-[#121212] px-6 pt-14 pb-5 flex-shrink-0`}>
+        <div className={`bg-gradient-to-b ${g0} ${g1} px-6 pt-14 pb-5 flex-shrink-0`}>
           <div className="flex items-end gap-5">
             <div className={`w-44 h-44 bg-gradient-to-br ${g0} ${g1} shadow-2xl rounded-sm flex items-center justify-center flex-shrink-0`}>
               <Music className="h-20 w-20 text-white/20" />
@@ -718,7 +712,7 @@ export default function MusicPage() {
         </div>
 
         {/* Controls bar */}
-        <div className="px-6 py-4 flex items-center gap-5 flex-shrink-0 bg-gradient-to-b from-black/40 to-transparent">
+        <div className="px-6 py-4 flex items-center gap-5 flex-shrink-0 bg-gradient-to-b from-background/20 to-transparent">
           <button
             onClick={() => { const s = sel?.songs[0]; if (s) playSong(s, selId); }}
             className="w-14 h-14 bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 rounded-full flex items-center justify-center transition-all shadow-lg"
@@ -727,7 +721,7 @@ export default function MusicPage() {
               ? <Pause className="h-6 w-6 text-black" />
               : <Play className="h-6 w-6 text-black ml-1" />}
           </button>
-          <button onClick={() => setShowAdd(true)} className="ml-auto flex items-center gap-1.5 text-[#b3b3b3] hover:text-white text-sm font-medium transition-colors">
+          <button onClick={() => setShowAdd(true)} className="ml-auto flex items-center gap-1.5 text-muted-foreground hover:text-foreground text-sm font-medium transition-colors">
             <Plus className="h-4 w-4" />Add songs
           </button>
         </div>
@@ -736,12 +730,12 @@ export default function MusicPage() {
         <div className="flex-1 overflow-y-auto px-6 pb-4">
           {(!sel || sel.songs.length === 0) ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <Music className="h-16 w-16 text-white/10 mb-4" />
-              <p className="text-white font-semibold mb-1">It's quiet in here</p>
-              <p className="text-[#b3b3b3] text-sm mb-6">Add songs to get started.</p>
+              <Music className="h-16 w-16 text-foreground/10 mb-4" />
+              <p className="text-foreground font-semibold mb-1">It's quiet in here</p>
+              <p className="text-muted-foreground text-sm mb-6">Add songs to get started.</p>
               <button
                 onClick={() => setShowAdd(true)}
-                className="px-6 py-2 border border-white/20 text-white rounded-full text-sm font-semibold hover:border-white transition-colors"
+                className="px-6 py-2 border border-border text-foreground rounded-full text-sm font-semibold hover:border-foreground transition-colors"
               >
                 Add songs
               </button>
@@ -749,7 +743,7 @@ export default function MusicPage() {
           ) : (
             <>
               <div
-                className="grid gap-4 px-4 py-2 border-b border-white/10 mb-1 text-xs font-medium text-[#b3b3b3] uppercase tracking-wider select-none"
+                className="grid gap-4 px-4 py-2 border-b border-border mb-1 text-xs font-medium text-muted-foreground uppercase tracking-wider select-none"
                 style={{ gridTemplateColumns: "28px 1fr 80px 64px" }}
               >
                 <span className="text-center">#</span>
@@ -769,7 +763,7 @@ export default function MusicPage() {
                     animate={{ opacity: 1 }}
                     transition={{ delay: idx * 0.02 }}
                     className={`group grid gap-4 px-4 py-3 rounded-md cursor-pointer transition-colors
-                      ${isActive ? "bg-white/10" : "hover:bg-white/5"}`}
+                      ${isActive ? "bg-muted" : "hover:bg-muted/40"}`}
                     style={{ gridTemplateColumns: "28px 1fr 80px 64px" }}
                     onClick={() => playSong(song, selId)}
                   >
@@ -785,8 +779,8 @@ export default function MusicPage() {
                         <span className="text-[#1DB954] font-semibold text-sm">{idx + 1}</span>
                       ) : (
                         <>
-                          <span className="text-[#b3b3b3] group-hover:hidden text-sm">{idx + 1}</span>
-                          <Play className="h-3.5 w-3.5 text-white hidden group-hover:block" />
+                          <span className="text-muted-foreground group-hover:hidden text-sm">{idx + 1}</span>
+                          <Play className="h-3.5 w-3.5 text-foreground hidden group-hover:block" />
                         </>
                       )}
                     </div>
@@ -801,10 +795,10 @@ export default function MusicPage() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className={`text-sm font-medium truncate ${isActive ? "text-[#1DB954]" : "text-white"}`}>{song.title}</p>
-                        <p className="text-xs text-[#b3b3b3] truncate">{song.artist}</p>
+                        <p className={`text-sm font-medium truncate ${isActive ? "text-[#1DB954]" : "text-foreground"}`}>{song.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">{song.artist}</p>
                         {song.description && (
-                          <p className="text-[10px] text-[#6a6a6a] truncate">{song.description}</p>
+                          <p className="text-[10px] text-muted-foreground/60 truncate">{song.description}</p>
                         )}
                         {song.tags && song.tags.length > 0 && (
                           <div className="flex gap-1 mt-0.5 flex-wrap">
@@ -818,20 +812,20 @@ export default function MusicPage() {
 
                     {/* Duration */}
                     <div className="flex items-center justify-center">
-                      <span className="text-sm text-[#b3b3b3]">{isActive ? formatTime(duration) : "—"}</span>
+                      <span className="text-sm text-muted-foreground">{isActive ? formatTime(duration) : "—"}</span>
                     </div>
 
                     {/* Actions */}
                     <div className="flex items-center justify-center gap-1">
                       <button
-                        className="opacity-0 group-hover:opacity-100 text-[#b3b3b3] hover:text-white transition-all p-1"
+                        className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-all p-1"
                         onClick={e => { e.stopPropagation(); setEditSong({ song, playlistId: selId }); }}
                         title="Edit details"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                       <button
-                        className="opacity-0 group-hover:opacity-100 text-[#b3b3b3] hover:text-red-400 transition-all p-1"
+                        className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-red-400 transition-all p-1"
                         onClick={e => { e.stopPropagation(); removeSongFromPlaylist(selId, song.id); }}
                         title="Remove"
                       >
